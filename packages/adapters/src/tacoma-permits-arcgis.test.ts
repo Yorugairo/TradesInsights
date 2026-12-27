@@ -115,3 +115,24 @@ describe("tacoma_permits_arcgis WS4 — stable Accela record id", () => {
     expect(withId).toBeGreaterThan(0);
   });
 });
+
+describe("tacoma_permits_arcgis — layer published from late 2026", () => {
+  it("parses the new shape without pull_date or globalid_1", async () => {
+    const adapter = new TacomaPermitsArcgisAdapter();
+    const body = await readFile(
+      join(FIXTURES_DIR, "tacoma_permits_arcgis/window-page-2026-12-layer.json"),
+    );
+    const parsed = await adapter.parse(rawArtifact(body), testContext(adapter.key));
+
+    expect(parsed.map((p) => p.record.externalId).sort()).toEqual(["PLMBC26-0044", "RCON26-0097"]);
+    for (const p of parsed) {
+      expect(NormalizedSourceRecordSchema.safeParse(p.record).success).toBe(true);
+      expect(p.record.sourceUpdatedAt).toBe(
+        new Date(p.rawFields.application_status_date as number).toISOString(),
+      );
+      // GlobalID does not match the ids already stored, so it is not promoted.
+      expect((p.rawFields as { recordGlobalId: string | null }).recordGlobalId).toBeNull();
+      expect(p.record.evidence.some((e) => e.factPath === "externalRef")).toBe(false);
+    }
+  });
+});

@@ -1,0 +1,360 @@
+{
+  "objectIdFieldName": "OBJECTID",
+  "uniqueIdField": {
+    "name": "OBJECTID",
+    "isSystemMaintained": true
+  },
+  "globalIdFieldName": "GlobalID",
+  "geometryType": "esriGeometryPoint",
+  "spatialReference": {
+    "wkid": 4326,
+    "latestWkid": 4326
+  },
+  "fields": [
+    {
+      "name": "OBJECTID",
+      "type": "esriFieldTypeOID",
+      "alias": "OBJECTID",
+      "sqlType": "sqlTypeOther",
+      "domain": null,
+      "defaultValue": null,
+      "required": true
+    },
+    {
+      "name": "permit_number",
+      "type": "esriFieldTypeString",
+      "alias": "permit_number",
+      "sqlType": "sqlTypeOther",
+      "length": 60,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "permit_group",
+      "type": "esriFieldTypeString",
+      "alias": "permit_group",
+      "sqlType": "sqlTypeOther",
+      "length": 10,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "permit_type",
+      "type": "esriFieldTypeString",
+      "alias": "permit_type",
+      "sqlType": "sqlTypeOther",
+      "length": 30,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "permit_subtype",
+      "type": "esriFieldTypeString",
+      "alias": "permit_subtype",
+      "sqlType": "sqlTypeOther",
+      "length": 30,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "permit_category",
+      "type": "esriFieldTypeString",
+      "alias": "permit_category",
+      "sqlType": "sqlTypeOther",
+      "length": 20,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "current_status",
+      "type": "esriFieldTypeString",
+      "alias": "current_status",
+      "sqlType": "sqlTypeOther",
+      "length": 40,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "application_date",
+      "type": "esriFieldTypeDate",
+      "alias": "application_date",
+      "sqlType": "sqlTypeOther",
+      "length": 8,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "issued_date",
+      "type": "esriFieldTypeDate",
+      "alias": "issued_date",
+      "sqlType": "sqlTypeOther",
+      "length": 8,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "applicant_name",
+      "type": "esriFieldTypeString",
+      "alias": "applicant_name",
+      "sqlType": "sqlTypeOther",
+      "length": 60,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "address_line_1",
+      "type": "esriFieldTypeString",
+      "alias": "address_line_1",
+      "sqlType": "sqlTypeOther",
+      "length": 80,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "address_line_2",
+      "type": "esriFieldTypeString",
+      "alias": "address_line_2",
+      "sqlType": "sqlTypeOther",
+      "length": 60,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "description",
+      "type": "esriFieldTypeString",
+      "alias": "description",
+      "sqlType": "sqlTypeOther",
+      "length": 4000,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "fees_paid",
+      "type": "esriFieldTypeDouble",
+      "alias": "fees_paid",
+      "sqlType": "sqlTypeOther",
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "latitude",
+      "type": "esriFieldTypeDouble",
+      "alias": "latitude",
+      "sqlType": "sqlTypeOther",
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "longitude",
+      "type": "esriFieldTypeDouble",
+      "alias": "longitude",
+      "sqlType": "sqlTypeOther",
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "parcel_number",
+      "type": "esriFieldTypeString",
+      "alias": "parcel_number",
+      "sqlType": "sqlTypeOther",
+      "length": 20,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "zip",
+      "type": "esriFieldTypeString",
+      "alias": "zip",
+      "sqlType": "sqlTypeOther",
+      "length": 20,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "valuation",
+      "type": "esriFieldTypeInteger",
+      "alias": "valuation",
+      "sqlType": "sqlTypeOther",
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "housing_units",
+      "type": "esriFieldTypeSmallInteger",
+      "alias": "housing_units",
+      "sqlType": "sqlTypeOther",
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "link",
+      "type": "esriFieldTypeString",
+      "alias": "link",
+      "sqlType": "sqlTypeOther",
+      "length": 200,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "council_district_number",
+      "type": "esriFieldTypeInteger",
+      "alias": "Council District Number",
+      "sqlType": "sqlTypeOther",
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "project_name",
+      "type": "esriFieldTypeString",
+      "alias": "Project Name",
+      "sqlType": "sqlTypeOther",
+      "length": 16777,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "workflow_date",
+      "type": "esriFieldTypeDate",
+      "alias": "Workflow Date",
+      "sqlType": "sqlTypeOther",
+      "length": 8,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "application_status_date",
+      "type": "esriFieldTypeDate",
+      "alias": "Application Status Date",
+      "sqlType": "sqlTypeOther",
+      "length": 8,
+      "domain": null,
+      "defaultValue": null
+    },
+    {
+      "name": "GlobalID",
+      "type": "esriFieldTypeGlobalID",
+      "alias": "GlobalID",
+      "sqlType": "sqlTypeOther",
+      "length": 38,
+      "domain": null,
+      "defaultValue": "NEWID() WITH VALUES"
+    },
+    {
+      "name": "zoning",
+      "type": "esriFieldTypeString",
+      "alias": "Zoning",
+      "sqlType": "sqlTypeOther",
+      "length": 256,
+      "domain": null,
+      "defaultValue": null,
+      "description": "{\"value\":\"Detailed zoning for the Accela point. Spatially joined from the COT zoning layer. \",\"fieldValueType\":\"\"}"
+    },
+    {
+      "name": "adu_indicator",
+      "type": "esriFieldTypeString",
+      "alias": "ADU",
+      "sqlType": "sqlTypeOther",
+      "length": 256,
+      "domain": null,
+      "defaultValue": null,
+      "description": "{\"value\":\"Indicates if the Accela permit is for an Accessory Dwelling Unit. \",\"fieldValueType\":\"\"}"
+    },
+    {
+      "name": "final_date",
+      "type": "esriFieldTypeDate",
+      "alias": "Final Date",
+      "sqlType": "sqlTypeOther",
+      "length": 8,
+      "domain": null,
+      "defaultValue": null,
+      "description": "{\"value\":\"When the permit was closed out/finaled. \",\"fieldValueType\":\"\"}"
+    },
+    {
+      "name": "structure_type",
+      "type": "esriFieldTypeString",
+      "alias": "Structure Type",
+      "sqlType": "sqlTypeOther",
+      "length": 256,
+      "domain": null,
+      "defaultValue": null
+    }
+  ],
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 105632,
+        "permit_number": "RCON26-0097",
+        "permit_group": "Permits",
+        "permit_type": "Right-of-Way",
+        "permit_subtype": "Construction",
+        "permit_category": "NA",
+        "current_status": "Ready to Issue",
+        "application_date": 1782777600000,
+        "issued_date": null,
+        "applicant_name": "No Primary Applicant Available",
+        "address_line_1": "740 FAWCETT AVE",
+        "address_line_2": "TACOMA,WA 98402",
+        "description": "Repair existing driveway  and connect sidewalk ramp to sidewalk in ROW. The project will replace existing stairs with a ramp and make improvements to an existing parking lot.",
+        "fees_paid": 1261,
+        "latitude": 47.2559,
+        "longitude": -122.444,
+        "parcel_number": "2007100070",
+        "zip": "98402",
+        "valuation": 68965,
+        "housing_units": null,
+        "link": "https://aca-prod.accela.com/TACOMA/urlrouting.ashx?type=1000&amp;Module=Permits&amp;capID1=DUB26&amp;capID2=00000&amp;capID3=00DQL&amp;agencyCode=TACOMA",
+        "council_district_number": 2,
+        "project_name": "Comprehensive Life Resources Parking Lot - 740 Fawcett Avenue",
+        "workflow_date": 1794268800000,
+        "application_status_date": 1794268800000,
+        "GlobalID": "967f1001-a8fd-4fa3-bc5e-c47d1e6de25f",
+        "zoning": "DCC",
+        "adu_indicator": null,
+        "final_date": null,
+        "structure_type": null
+      },
+      "geometry": {
+        "x": -122.44400357833341,
+        "y": 47.255898482532764
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 178000,
+        "permit_number": "PLMBC26-0044",
+        "permit_group": "Permits",
+        "permit_type": "Building",
+        "permit_subtype": "Commercial",
+        "permit_category": "Plumbing",
+        "current_status": "Permit Issued",
+        "application_date": 1771545600000,
+        "issued_date": 1789689600000,
+        "applicant_name": "No Primary Applicant Available",
+        "address_line_1": "1551 SOUTH TACOMA WAY",
+        "address_line_2": "TACOMA,WA 98409",
+        "description": "plumbing for two bathrooms in new storage building, assoc permit number BLDCN25-0021",
+        "fees_paid": 379.6,
+        "latitude": 47.2322,
+        "longitude": -122.4546,
+        "parcel_number": "7415000201",
+        "zip": "98409",
+        "valuation": 5000,
+        "housing_units": null,
+        "link": "https://aca-prod.accela.com/TACOMA/urlrouting.ashx?type=1000&amp;Module=Permits&amp;capID1=DUB26&amp;capID2=00000&amp;capID3=003G6&amp;agencyCode=TACOMA",
+        "council_district_number": 3,
+        "project_name": "S&S Sheet Metal Plumbing",
+        "workflow_date": 1789689600000,
+        "application_status_date": 1789689600000,
+        "GlobalID": "741274e8-ce74-4bb5-9172-acafcb798c53",
+        "zoning": "M2-STGPD-STMIC",
+        "adu_indicator": null,
+        "final_date": null,
+        "structure_type": null
+      },
+      "geometry": {
+        "x": -122.45460364526485,
+        "y": 47.2321985825661
+      }
+    }
+  ]
+}

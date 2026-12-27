@@ -462,7 +462,7 @@ sources:
     authority: City of Tacoma
     priority: P1
     landing_url: https://tacomaopendata-tacoma.hub.arcgis.com/
-    access_url: https://services3.arcgis.com/SCwJH1pD8WSn5T5y/arcgis/rest/services/accela_permit_data/FeatureServer/0/query?where=1%3D1&returnCountOnly=true&f=json
+    access_url: https://services3.arcgis.com/SCwJH1pD8WSn5T5y/arcgis/rest/services/Accela_Permit_Data_(Tacoma)_DEV/FeatureServer/0/query?where=1%3D1&returnCountOnly=true&f=json
     format: arcgis_json
     access_class: arcgis
     cadence: daily
@@ -484,6 +484,11 @@ sources:
       Trailing 120-day window on application_date OR issued_date at
       maxRecordCount 1000. Covers the pilot region's second-largest city —
       Pierce PALS is unincorporated-county only.
+      2026-12-27: the city moved the extract to the
+      Accela_Permit_Data_(Tacoma)_DEV service (hub item "Accela Permit Data
+      (Tacoma)"); the old accela_permit_data service answers "Invalid URL".
+      178,729 rows, 3,945 in the trailing 120 days. pull_date and globalid_1
+      are gone; application_status_date and GlobalID are new.
 
   - key: tacoma_solicitations
     name: City of Tacoma Open Solicitations (RFB/RFP tables)

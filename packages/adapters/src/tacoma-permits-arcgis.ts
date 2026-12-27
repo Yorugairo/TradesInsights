@@ -11,9 +11,9 @@ import {
 import type { NormalizedSourceRecord } from "@otn/domain";
 
 const LAYER =
-  "https://services3.arcgis.com/SCwJH1pD8WSn5T5y/arcgis/rest/services/accela_permit_data/FeatureServer/0";
+  "https://services3.arcgis.com/SCwJH1pD8WSn5T5y/arcgis/rest/services/Accela_Permit_Data_(Tacoma)_DEV/FeatureServer/0";
 const LANDING = "https://tacomaopendata-tacoma.hub.arcgis.com/";
-const PAGE_SIZE = 1000; // layer maxRecordCount (verified 2026-07-17)
+const PAGE_SIZE = 1000; // under the layer maxRecordCount of 2000 (verified 2026-12-27)
 const WINDOW_DAYS = 120;
 
 /** Planning/entitlement permit types (Accela permit_type, enumerated live). */
@@ -57,7 +57,6 @@ export function tacomaStage(
 const FeatureSchema = z.object({
   attributes: z
     .object({
-      objectid: z.number(),
       permit_number: z.string().min(1),
       permit_type: z.string().nullable(),
       permit_subtype: z.string().nullable(),
@@ -75,11 +74,17 @@ const FeatureSchema = z.object({
       valuation: z.number().nullable(),
       housing_units: z.number().nullable(),
       link: z.string().nullable(),
-      pull_date: z.number().nullable(),
+      // The city replaced the layer in late 2026: `pull_date` and `globalid_1`
+      // are gone and `application_status_date` is new. Both shapes parse, so
+      // stored artifacts from the old layer can still be replayed.
+      pull_date: z.number().nullish(),
+      application_status_date: z.number().nullish(),
       // Accela GlobalID — UNIQUE PER RECORD (1000 records → 1000 ids in the
       // golden window), so it is a stable RECORD id, NOT a party key: attaching
       // it to the applicant's sourceEntityId would give every permit a distinct
       // key and defeat name-based clustering. Promoted as externalRef evidence.
+      // The new layer's `GlobalID` is NOT a substitute: it differs from the
+      // stored globalid_1 for the same permit, so it is never promoted.
       globalid_1: z.string().nullable().optional(),
     })
     .passthrough(),
@@ -101,7 +106,7 @@ function tsLiteral(d: Date): string {
  * ArcGIS org — services3.arcgis.com/SCwJH1pD8WSn5T5y, Tacoma Open Data;
  * verified 2026-07-17). Pierce County's PALS layer covers unincorporated
  * Pierce only — Tacoma, the pilot region's second-largest city, permits
- * through Accela and publishes this extract daily (pull_date). Same
+ * through Accela and publishes this extract daily. Same
  * trailing-window pattern as pierce_permits_arcgis; issuance updates the
  * same record → applyRecordUpdates emits the stage change.
  */
@@ -109,7 +114,8 @@ export class TacomaPermitsArcgisAdapter implements SourceAdapter {
   readonly key = "tacoma_permits_arcgis";
   // 1.1.0 — pre-application cases pin to `preapplication` (case workflow no
   // longer walks the project stages).
-  readonly parserVersion = "1.1.0";
+  // 1.2.0 — late-2026 layer: sourceUpdatedAt comes from application_status_date.
+  readonly parserVersion = "1.2.0";
 
   private windowWhere(ctx: RunContext): string {
     if (ctx.backfill) {
@@ -128,8 +134,13 @@ export class TacomaPermitsArcgisAdapter implements SourceAdapter {
     const where = this.windowWhere(ctx);
     const countUrl = `${LAYER}/query?where=${encodeURIComponent(where)}&returnCountOnly=true&f=json`;
     const body = await httpGet(countUrl, ctx);
-    const count = Number(JSON.parse(body.toString("utf8"))?.count ?? NaN);
-    if (!Number.isFinite(count)) throw new Error("Tacoma ArcGIS count query failed");
+    const response = JSON.parse(body.toString("utf8"));
+    const count = Number(response?.count ?? NaN);
+    if (!Number.isFinite(count)) {
+      // ArcGIS reports a moved or renamed layer as HTTP 200 with an error body.
+      const reason = response?.error?.message ?? "no count in response";
+      throw new Error(`Tacoma ArcGIS count query failed: ${reason}`);
+    }
     const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
     ctx.logger.info({ count, pages, where }, "tacoma arcgis window");
 
@@ -227,7 +238,7 @@ export class TacomaPermitsArcgisAdapter implements SourceAdapter {
           normalizedStage: stage,
           applicationDate: epochToIso(a.application_date)?.slice(0, 10) ?? null,
           issueDate: epochToIso(a.issued_date)?.slice(0, 10) ?? null,
-          sourceUpdatedAt: epochToIso(a.pull_date),
+          sourceUpdatedAt: epochToIso(a.application_status_date ?? a.pull_date),
           valuationUsd: valuation,
           units,
           lots: null,
