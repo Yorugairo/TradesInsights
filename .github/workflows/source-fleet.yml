@@ -57,6 +57,7 @@ env:
   OBJECT_STORAGE_BUCKET: ${{ secrets.OBJECT_STORAGE_BUCKET }}
   OBJECT_STORAGE_ACCESS_KEY: ${{ secrets.OBJECT_STORAGE_ACCESS_KEY }}
   OBJECT_STORAGE_SECRET_KEY: ${{ secrets.OBJECT_STORAGE_SECRET_KEY }}
+  OBJECT_STORAGE_SESSION_TOKEN: ${{ secrets.OBJECT_STORAGE_SESSION_TOKEN }}
   # Optional. Absent is a visible skip inside the chain, never a failure.
   REGISTRY_DATABASE_URL: ${{ secrets.REGISTRY_DATABASE_URL }}
   ALERTS_EMAIL: ${{ secrets.ALERTS_EMAIL }}
