@@ -192,6 +192,7 @@ One entry per source, appended when the §5 checklist runs. Format:
 - Manual sample audit: June 14/14 rows and May 9/9 rows field-by-field vs the rendered PDFs; parser sums reconcile exactly with the reports' printed totals (June: 14 permits / 177 units / $30,114,355.51; May: 9 permits / $3,169,415.56) — pass.
 - Live runs: 2026-07-16 — shadow 4 reports / 50 permits / 0 rejected, green; idempotent rerun all unchanged, green; backfill 2026-01→07: 6 reports / 67 permits total, green. 65/67 auto-resolved; 2 correctly held in merge review (same-address name mismatch).
 - Checkpoint: `censusMonthHighWater` (last month refetched; hash dedupe).
+- 2026-12-27, parser 1.1.0: the city's file names changed to "Oct-2026-…" and "Nov-2026-…", which the month reader skipped **silently**. Abbreviated months now parse, and an unreadable census file name logs a warning. November's report states "No New Construction for November 2026.", which is now a valid empty month; an empty parse without that sentence still fails. Sept 5 / Oct 7 / Nov 0 permits, printed totals reconcile.
 - Enabled: 2026-07-16.
 
 ### lewis_inspections
@@ -205,6 +206,20 @@ One entry per source, appended when the §5 checklist runs. Format:
 - Live runs: 2026-07-16 — shadow 1 PDF / 15 inspections / 0 rejected, green; idempotent rerun unchanged, green.
 - Checkpoint: `inspectionDateHighWater` (older days never refetched — files are replaced in place).
 - Enabled: 2026-07-16.
+
+### thurston_county_permits
+- Checklist run: 2026-12-27 (agent session, owner request: county permit feed). First county permit-stage source; the county's weekly building reports stay blocked (see `thurston_activity_reports`).
+- Landing page verified: 2026-12-27 — https://aca-prod.accela.com/THURSTONCO/Default.aspx lists "Past permit search" under "Services available without registering for an account". New system, live October 2026.
+- Format/cadence observed: one CSV per record type from the portal's own "Download results" button (14 types: 10 building, 4 planning). Session-bound: search, postback, then `Export2CSV.ashx`. Types with 10 results or fewer have no download, so the results table is stored. Exports are newest first, cut at 1,000 rows (`thurston_export_cap` turns the source red if a cut file stops covering 90 days). About 40 requests a day, one at a time, 1.5 s apart.
+- Robots/terms: the host serves no robots.txt (404). **Record detail pages (`CapDetail.aspx`) return a bot challenge: never requested, never bypassed.** This supersedes the earlier "permit-lookup remains enrich-only" note for the search list only.
+- Not published in the list, so always null: contractor, applicant, valuation, parcel, issue date. Record detail links open for a person in a browser.
+- Limits: unincorporated county only ("Olympia"/"Lacey" in an address is the mailing city). Addresses usually omit NE/NW/SE/SW, so few will geocode or match another source's address; no two ZIP codes shared a street address across 464 permits. Pre-October 2026 permits are listed without an address and are not collected.
+- Status map: "Complete" stays `unknown` (it appears on new homes filed ten weeks earlier). "Closed" on a planning case stays `unknown`.
+- Scoring: Solis's new-home rule now recognises the county's wording ("residential new construction permit"). Zero stored records contained that phrase on 2026-12-27, so no existing score changes.
+- Fixtures captured: `fixtures/thurston_county_permits/` (4 exports, 1 results table, metadata.json with audit).
+- Manual sample audit: exports vs separate date and text searches, 576 rows, none missing.
+- Shadow-mode runs: 2026-12-27 live fetch + parse without a database — 546 records, 0 rejected, 0 violations, 57 s. **Not yet proven from GitHub's servers**, where the fleet runs.
+- Enabled: 2026-12-29. First live run (from a local machine): 14 searches, 568 permits, 0 rejected, 0 violations, green.
 
 ### thurston_activity_reports
 - Checklist run: 2026-07-16 (M4.5, agent session).
@@ -220,6 +235,8 @@ One entry per source, appended when the §5 checklist runs. Format:
 - Mitigations: `wa_sepa` covers Olympia lead-agency SEPA actions; Olympia was the top P1 permit-stage gap.
 - Capture posture: PDF-only (non-PDF `eit` 500s); positional PDF parser (`olympia_smartgov_reports`) built 2026-07-19. Capture-fed — auto-`fetch()` dead-letters against the session-bound `eid` gate.
 - Enabled: 2026-07-20 (WS-S; operator-triggered capture-fed). Cadence `on_demand` — never auto-scheduled by `schedulableSources`; a run consumes a staged genuine-visitor capture (`fixtures/olympia_smartgov_reports/permits-issued-last-30-days.pdf`, 646 KB). Live auto-`fetch()` still dead-letters against the session-bound `eid` gate by design — never bypassed.
+
+- **2026-12-27 re-check — still no automatable source for City of Olympia permits.** The portal's robots.txt disallows `/ApplicationPublic/`, `/PermittingPublic/`, `/PublicNotice/` and `/Public/Report*`, so the reports stay hand-captured (newest stored record is from July 2026). Alternatives checked: the city's Major Development Projects map (110 projects, but newest submission September 2025: too stale to feed leads, not built); Legistar agendas (403 to our user agent, website and API); the state L&I electrical search (Olympia and Lacey issue their own electrical permits inside city limits). Paths left: hand-save the two 30-day report PDFs, or ask the city for a scheduled export.
 
 ### census_geocoder (enrichment service — not a record source)
 - Verified: 2026-07-17 (agent session). `https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress` — official US Census Bureau public geocoding API, free, keyless, intended for programmatic use (documented at geocoding.geo.census.gov). Live request verified format + county-geography layer.

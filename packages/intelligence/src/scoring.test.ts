@@ -413,6 +413,15 @@ describe("v1.8.0 — Solis routes residential new construction (home counties)",
     expect(r.signals).toContain("new_home_construction");
   });
 
+  it("Thurston County's own new-home wording routes; its alteration wording alone does not", () => {
+    const at = (type: string) =>
+      solisOf(features({ county: "Thurston", stage: "permit_applied", text: `26-1 – ${type} at 1 a st` }));
+    const r = at("residential new construction permit")!;
+    expect(r.signals).toContain("new_home_construction");
+    expect(r.components.trade_fit).toBe(0.7);
+    expect(at("mechanical permit")).toBeUndefined();
+  });
+
   it("clustered/subdivision new-builds are ONE relationship play, not per-house leads", () => {
     const r = solisOf(
       features({

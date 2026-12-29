@@ -156,6 +156,35 @@ sources:
       2026-07-15: Drupal accordion under 'Projects with Active Notices'.
       robots.txt disallows only core/admin paths.
 
+  - key: thurston_county_permits
+    name: Thurston County Permits (public permit search)
+    authority: Thurston County CPED
+    priority: P0
+    landing_url: https://aca-prod.accela.com/THURSTONCO/Default.aspx
+    access_url: https://aca-prod.accela.com/THURSTONCO/Cap/GlobalSearchResults.aspx
+    format: csv
+    access_class: report_index
+    cadence: daily
+    county: Thurston
+    permitting_jurisdiction: Thurston County
+    enabled: true
+    terms_reviewed_at: "2026-12-27"
+    robots_reviewed_at: "2026-12-27"
+    # Not addressRaw: planning cases have none, and on a quiet day only planning
+    # exports change, which would read as a collapsed field.
+    required_fields: [applicationDate]
+    notes: >-
+      Verified 2026-12-27. The county's new permit system (live October 2026)
+      lists "Past permit search" as available without an account; the host serves
+      no robots.txt (404). One CSV export per record type (10 building, 4
+      planning), about 40 paced requests a day. Covers UNINCORPORATED Thurston
+      County only: "Olympia" and "Lacey" in these addresses are mailing cities.
+      Addresses usually omit the NE/NW/SE/SW direction. No contractor, applicant,
+      valuation, parcel or issue date is published in the search list. Record
+      detail pages return a bot challenge and are never requested. Exports are
+      newest first and cut at 1,000 rows. Permits from before October 2026 are
+      listed without an address, so they are not collected.
+
   - key: tumwater_development_arcgis
     name: Tumwater Development Projects FeatureServer
     authority: City of Tumwater

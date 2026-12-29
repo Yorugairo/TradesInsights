@@ -1,0 +1,25 @@
+{
+  "source_key": "thurston_county_permits",
+  "captured_at": "2026-12-27",
+  "captured_from": "https://aca-prod.accela.com/THURSTONCO/Cap/GlobalSearchResults.aspx",
+  "fixtures": {
+    "RES-NEW.csv": "complete portal export for the search RES-NEW (83 rows)",
+    "COM-NEW.csv": "complete portal export for the search COM-NEW (14 rows)",
+    "SUB-first-60-rows.csv": "header + first 60 of 998 rows for the search SUB, showing the full-text noise the suffix filter removes",
+    "PRESUB-first-40-rows.csv": "header + first 40 rows for the search PRESUB, including old-format numbers",
+    "BLD-DEM-results-table.html": "the results table from the search page for BLD-DEM (7 rows; 10 or fewer results get no export link)"
+  },
+  "manual_audit": {
+    "method": "exports compared with separate searches by filing date and by free text",
+    "completeness": "576 new-format rows seen in other searches; every one of a type that had been exported was also in its type export",
+    "date_meaning": "the portal labels the column only 'Date'. Read as the filing date: across the construction and planning types collected here it follows record-number order, and records later issued, finaled or closed keep their original date",
+    "skipped_rows": "RES-NEW: 4 named 'test' and 1 named 'created in error'"
+  },
+  "live_dry_run_2026_12_27": {
+    "records": 546,
+    "schema_rejections": 0,
+    "invariant_violations": 0,
+    "with_address": 471,
+    "seconds": 57
+  }
+}

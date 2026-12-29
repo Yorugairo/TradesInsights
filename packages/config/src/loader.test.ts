@@ -26,6 +26,7 @@ describe("sources.yaml", () => {
       "lacey_permit_reports",
       "lacey_project_pages",
       "thurston_active_notices",
+      "thurston_county_permits", // activated 2026-12-27 (county permit stage; public search export)
       "tumwater_development_arcgis",
       "bellevue_permits_arcgis", // activated 2026-07-22 (Wave3 Puget Sound densification; King #2 job market, generic ArcgisPermitsAdapter)
       "everett_permits_socrata", // activated 2026-07-23 (Wave3; first genuine Snohomish source, generic SocrataPermitsAdapter, contractor on ~94%)

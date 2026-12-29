@@ -154,7 +154,11 @@ export interface RouteResult {
 // ── Deterministic classifications (keyword/threshold based) ──────────────────
 
 const RE = {
-  sfr: /\b(single family|sfr|townho|dwelling unit|detached dwelling|mobile home|manufactured home)\b/,
+  // "residential new construction permit" is Thurston County's own name for its
+  // new-home permit, and the only new-home wording that feed carries. No record
+  // stored before that feed contains the phrase, so no existing score moves and
+  // SCORING_ALGORITHM_VERSION stays put.
+  sfr: /\b(single family|sfr|townho|dwelling unit|detached dwelling|mobile home|manufactured home|residential new construction permit)\b/,
   multifamily: /\b(apartment|multifamily|multi-family|mixed-?use|live\/work)\b/,
   commercial:
     /\b(commercial|retail|office|warehouse|industrial|institutional|school|church|hotel|restaurant|storefront|clinic|hospital)\b/,

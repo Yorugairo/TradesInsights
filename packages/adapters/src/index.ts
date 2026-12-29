@@ -32,6 +32,7 @@ import { OmwbeBidOpportunitiesAdapter } from "./omwbe-bid-opportunities.js";
 import { TacomaSolicitationsAdapter } from "./tacoma-solicitations.js";
 import { WebsBidCalendarAdapter } from "./webs-bid-calendar.js";
 import { ThurstonActiveNoticesAdapter } from "./thurston-active-notices.js";
+import { ThurstonCountyPermitsAdapter } from "./thurston-county-permits.js";
 import { TumwaterDevelopmentArcgisAdapter } from "./tumwater-arcgis.js";
 import { TumwaterDevelopmentReviewAdapter } from "./tumwater-development-review.js";
 import { WaSepaAdapter } from "./wa-sepa.js";
@@ -55,6 +56,7 @@ export {
 export { SeattleSourceCanaryAdapter } from "./seattle-source-canary.js";
 export { WaSepaAdapter } from "./wa-sepa.js";
 export { ThurstonActiveNoticesAdapter } from "./thurston-active-notices.js";
+export { ThurstonCountyPermitsAdapter } from "./thurston-county-permits.js";
 export { TumwaterDevelopmentArcgisAdapter } from "./tumwater-arcgis.js";
 export { TumwaterDevelopmentReviewAdapter } from "./tumwater-development-review.js";
 
@@ -75,6 +77,7 @@ const REGISTRY: Record<string, () => SourceAdapter> = {
   seattle_source_canary: () => new SeattleSourceCanaryAdapter(),
   wa_sepa: () => new WaSepaAdapter(),
   thurston_active_notices: () => new ThurstonActiveNoticesAdapter(),
+  thurston_county_permits: () => new ThurstonCountyPermitsAdapter(),
   tumwater_development_arcgis: () => new TumwaterDevelopmentArcgisAdapter(),
   tumwater_development_review: () => new TumwaterDevelopmentReviewAdapter(),
   // Wave3 — generic config-driven ArcGIS cities (arcgis-permits.ts).
