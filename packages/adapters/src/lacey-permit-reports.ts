@@ -15,10 +15,14 @@ import {
 
 export const LACEY_PERMIT_REPORTS_URL = "https://cityoflacey.org/permit%20reports/";
 
+/** By three-letter prefix: the city switched to "Oct-2026-…" / "Nov-2026-…"
+ * filenames in late 2026, and full-name matching skipped them silently. */
 const MONTHS: Record<string, string> = {
-  january: "01", february: "02", march: "03", april: "04", may: "05", june: "06",
-  july: "07", august: "08", september: "09", october: "10", november: "11", december: "12",
+  jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
+  jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12",
 };
+const MONTH_PREFIX_RE =
+  /^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])/;
 
 /**
  * "June-2026-Census-Report-New-Construction.pdf" → "2026-06".
@@ -29,13 +33,26 @@ const MONTHS: Record<string, string> = {
 export function censusMonthFromUrl(url: string): string | null {
   const name = decodeURIComponent(url.split("/").pop() ?? "").toLowerCase();
   if (!/census/.test(name)) return null;
-  const monthWord = Object.keys(MONTHS).find((m) => name.startsWith(m));
-  if (!monthWord) return null;
+  const month = MONTHS[MONTH_PREFIX_RE.exec(name)?.[1]?.slice(0, 3) ?? ""];
+  if (!month) return null;
   const yearInName = /-(\d{4})-/.exec(name)?.[1];
   const yearInPath = /\/uploads\/sites\/\d+\/(\d{4})\//.exec(url)?.[1];
   const year = yearInName ?? yearInPath;
   if (!year) return null;
-  return `${year}-${MONTHS[monthWord]}`;
+  return `${year}-${month}`;
+}
+
+/**
+ * The report's own statement that a month had no permits ("No New Construction
+ * for November 2026."), which prints instead of the table. Only this sentence
+ * makes an empty report valid; an empty parse without it is a layout change.
+ */
+export function statesNoNewConstruction(pages: { items: PdfTextItem[] }[]): boolean {
+  return pages.some((p) =>
+    linesByY(p.items).some((l) =>
+      /\bNo New Construction for [A-Z][a-z]+ \d{4}\b/.test(l.text.replace(/\s+/g, " ")),
+    ),
+  );
 }
 
 const ANCHOR_RE = /^BLDG\d{2}-\d{3,5}$/;
@@ -286,7 +303,8 @@ export function parseLaceyCensus(pages: { pageNumber: number; items: PdfTextItem
  */
 export class LaceyPermitReportsAdapter implements SourceAdapter {
   readonly key = "lacey_permit_reports";
-  readonly parserVersion = "1.0.0";
+  // 1.1.0 — a month the report itself states had no new construction is valid.
+  readonly parserVersion = "1.1.0";
 
   private maxMonth = "";
 
@@ -309,7 +327,14 @@ export class LaceyPermitReportsAdapter implements SourceAdapter {
     const seen = new Set<string>();
     for (const l of links) {
       const month = censusMonthFromUrl(l.url);
-      if (!month) continue; // activity/summary PDFs carry counts, not records
+      if (!month) {
+        // Activity/summary PDFs carry counts, not records. A CENSUS report whose
+        // month cannot be read is a skipped report, so say so.
+        if (/census/i.test(l.url) && !ctx.backfill) {
+          ctx.logger.warn({ url: l.url }, "census report filename has no readable month — skipped");
+        }
+        continue;
+      }
       if (month > this.maxMonth) this.maxMonth = month;
       if (month < floor || month > ceiling) continue;
       if (seen.has(month)) continue;
@@ -336,6 +361,10 @@ export class LaceyPermitReportsAdapter implements SourceAdapter {
   async parse(raw: RawArtifact, ctx: RunContext): Promise<ParsedSourceRecord[]> {
     const pages = await extractPdfTextItems(raw.body);
     const { rows, valuationMismatch } = parseLaceyCensus(pages);
+    if (rows.length === 0 && statesNoNewConstruction(pages)) {
+      ctx.logger.info({ url: raw.discovered.canonicalUrl }, "report states no new construction this month");
+      return [];
+    }
     if (rows.length === 0) {
       throw new Error(
         `no census rows parsed from ${raw.discovered.canonicalUrl} — layout changed?`,

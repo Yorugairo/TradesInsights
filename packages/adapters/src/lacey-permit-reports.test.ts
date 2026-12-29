@@ -135,6 +135,36 @@ describe("lacey_permit_reports census parser (two live layout variants)", () => 
   });
 });
 
+describe("late-2026 reports (abbreviated months, a month with no permits)", () => {
+  const BASE = "https://cityoflacey.org/wp-content/uploads/sites/3/2026";
+  const FILES = [
+    ["September-2026-Census-Report.pdf", `${BASE}/10/`, "2026-09", 5],
+    ["Oct-2026-Census-Report.pdf", `${BASE}/11/`, "2026-10", 7],
+    ["Nov-2026-Census-Report-New-Construction.pdf", `${BASE}/12/`, "2026-11", 0],
+  ] as const;
+
+  it("reads the month from full, abbreviated and Sept names, not from other words", () => {
+    for (const [file, path, month] of FILES) expect(censusMonthFromUrl(path + file)).toBe(month);
+    expect(censusMonthFromUrl(`${BASE}/10/Sept-2026-Census-Report.pdf`)).toBe("2026-09");
+    expect(censusMonthFromUrl(`${BASE}/10/Marketing-2026-Census-Report.pdf`)).toBeNull();
+  });
+
+  it("parses each report, with the printed totals reconciling", async () => {
+    const adapter = new LaceyPermitReportsAdapter();
+    for (const [file, path, month, count] of FILES) {
+      const raw = rawArtifact(
+        await readFile(join(FIXTURES_DIR, "lacey_permit_reports", file)),
+        path + file,
+        { reportMonth: month },
+      );
+      const parsed = await adapter.parse(raw, testContext(adapter.key));
+      expect(parsed, file).toHaveLength(count);
+      expect(parsed.every((p) => p.record.issueDate?.startsWith(month))).toBe(true);
+      expect(await adapter.checkInvariants(raw, parsed)).toEqual([]);
+    }
+  });
+});
+
 describe("D1 census parser self-reconciliation invariants", () => {
   it("reads the PDF's own printed permit count (independent of the column parser)", async () => {
     const june = await extractPdfTextItems(await readFile(join(FIXTURES_DIR, JUNE)));

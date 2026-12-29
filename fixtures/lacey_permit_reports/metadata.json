@@ -5,7 +5,10 @@
   "fixtures": {
     "landing.html": "Permit Reports index page (129 PDF links; census + activity series back to 2015)",
     "June-2026-Census-Report-New-Construction.pdf": "two-page variant: permit table page + separate 'Permit Valuations Amt' page paired by row order",
-    "May-2026-Census-Report-New-Construction.pdf": "single-page variant: inline valuation column, wrapped 3-line subtype cells, wrapped headers"
+    "May-2026-Census-Report-New-Construction.pdf": "single-page variant: inline valuation column, wrapped 3-line subtype cells, wrapped headers",
+    "September-2026-Census-Report.pdf": "5 permits; filename without 'New-Construction' (captured 2026-12-27)",
+    "Oct-2026-Census-Report.pdf": "7 permits; abbreviated month filename (captured 2026-12-27)",
+    "Nov-2026-Census-Report-New-Construction.pdf": "states 'No New Construction for November 2026.' (captured 2026-12-27)"
   },
   "manual_audit": {
     "method": "row-by-row comparison of parser output against the rendered PDFs, cross-checked against the reports' own printed totals",
