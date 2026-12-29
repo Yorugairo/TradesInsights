@@ -6,7 +6,9 @@
     "index.html": "the live index page (server-rendered /DocumentCenter/View/<id>/<title> links; three naming styles across the series: 'Monthly Permit Report', 'Monthly Building Permit Report', 'Issued Permits')",
     "february-2026.pdf": "recent format (cell-level glyph runs, rotated headers, single-run 'TOTAL FOR'); 55 rows, printed total $2,584,093.08; includes Century Communities SFR-New rows at $379–438k and the merged-run permit '202500798 Mechanical'",
     "may-2026.pdf": "recent format; 61 rows, printed total $2,845,425.88; includes the space-split permit run '2026 0328 Demo' (permit 20260328) and a blank value printed as an accounting dash (20260324 → null, never zero)",
-    "july-2025.pdf": "recent format with a page spill: the last row sits alone on page 3 (too sparse to derive columns; inherits page 2 geometry) and merges permit+type AND date+owner glyph runs"
+    "july-2025.pdf": "recent format with a page spill: the last row sits alone on page 3 (too sparse to derive columns; inherits page 2 geometry) and merges permit+type AND date+owner glyph runs",
+    "october-2026.pdf": "captured 2026-12-28; first report without an OWNER column; 53 rows, printed total $3,964,232.73",
+    "november-2026.pdf": "captured 2026-12-28; no OWNER column; 38 rows, printed total $1,053,608.00, printed one point above its label; includes an accounting dash (20260610 -> null)"
   },
   "format_generations": {
     "pre_may_2025": "word-level glyph runs, split header words ('PERMIT'/'NUMBER' stacked), split 'TOTAL'/'FOR' label, header labels offset from data columns",

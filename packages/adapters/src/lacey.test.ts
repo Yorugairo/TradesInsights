@@ -263,3 +263,19 @@ describe("lacey extraction helpers", () => {
     expect(proponentFromDescription("John Smith is proposing a garage.")).toBeNull();
   });
 });
+
+describe("lacey: the city answers with an HTML page instead of project data", () => {
+  it.each([new LaceyProjectsRestAdapter(), new LaceyProjectPagesAdapter()])(
+    "$key names the refusal and sets no checkpoint",
+    async (adapter) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response("<!DOCTYPE html><title>Checking</title>", { status: 200 })),
+      );
+      let checkpoint: unknown = null;
+      const ctx = { ...testContext(adapter.key), setCheckpoint: (c: unknown) => void (checkpoint = c) };
+      await expect(adapter.discover(ctx)).rejects.toThrow(/HTML page instead of project data/);
+      expect(checkpoint).toBeNull();
+    },
+  );
+});

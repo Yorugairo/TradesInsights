@@ -42,6 +42,8 @@ export interface ReplayOptions {
   objectStore: ObjectStore;
   logger: Logger;
   authorityGrade?: "A" | "B" | "C" | "D";
+  /** Replay only artifacts that never produced a record (a failed first parse). */
+  onlyWithoutRecords?: boolean;
 }
 
 interface ArtifactRow {
@@ -101,7 +103,12 @@ export async function replaySource(opts: ReplayOptions): Promise<ReplayResult> {
     await db.execute(sql`
       SELECT id, canonical_url, content_type, http_status, storage_key,
         retrieved_at, source_published_at, discovery_meta_json
-      FROM raw_artifacts WHERE source_id = ${source.id}
+      FROM raw_artifacts a WHERE source_id = ${source.id}
+        ${
+          opts.onlyWithoutRecords
+            ? sql`AND NOT EXISTS (SELECT 1 FROM source_records r WHERE r.raw_artifact_id = a.id)`
+            : sql``
+        }
       ORDER BY retrieved_at ASC`)
   ).rows as unknown as ArtifactRow[];
 

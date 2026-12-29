@@ -56,6 +56,42 @@ export interface RunSourceOptions {
   backfill?: BackfillWindow;
 }
 
+/** The checkpoint a finished run records: advanced only when every item was read. */
+export function checkpointToSave(
+  errors: number,
+  next: Record<string, unknown> | null,
+  previous: Record<string, unknown> | null,
+): Record<string, unknown> | null {
+  return errors > 0 ? previous : (next ?? previous);
+}
+
+/**
+ * True when this stored artifact produced no records AND the run that stored it
+ * dead-lettered it after the fetch. Both halves matter: a report can be
+ * legitimately empty, and a report's records can later move to a newer artifact.
+ */
+async function parseFailedBefore(
+  db: Db,
+  artifact: { id: string; sourceRunId: string | null },
+  canonicalUrl: string,
+): Promise<boolean> {
+  if (!artifact.sourceRunId) return false;
+  const [run] = await db
+    .select({ metricsJson: sourceRuns.metricsJson })
+    .from(sourceRuns)
+    .where(eq(sourceRuns.id, artifact.sourceRunId));
+  const failed = (run?.metricsJson as { deadLetters?: DeadLetterEntry[] } | null)?.deadLetters?.some(
+    (d) => d.canonicalUrl === canonicalUrl && d.stage !== "fetch",
+  );
+  if (!failed) return false;
+  const [record] = await db
+    .select({ id: sourceRecords.id })
+    .from(sourceRecords)
+    .where(eq(sourceRecords.rawArtifactId, artifact.id))
+    .limit(1);
+  return record === undefined;
+}
+
 /**
  * Orchestrates one source run: discover → fetch → store immutable artifact →
  * parse → upsert normalized records + evidence. Idempotent: rerunning against
@@ -157,7 +193,7 @@ export async function runSource(opts: RunSourceOptions): Promise<RunResult> {
         );
 
         const [existingArtifact] = await db
-          .select({ id: rawArtifacts.id })
+          .select({ id: rawArtifacts.id, sourceRunId: rawArtifacts.sourceRunId })
           .from(rawArtifacts)
           .where(
             and(
@@ -167,7 +203,15 @@ export async function runSource(opts: RunSourceOptions): Promise<RunResult> {
             ),
           );
 
-        if (existingArtifact) {
+        // The artifact row is written BEFORE parsing, so its existence does not
+        // mean it was ever read. Treating a failed parse as "unchanged" loses the
+        // file for good and reports the next run as clean (2026-12-28: 9 Lewis
+        // and 2 Centralia reports). Those are parsed again until they succeed.
+        const retryFailedParse =
+          existingArtifact !== undefined &&
+          (await parseFailedBefore(db, existingArtifact, item.canonicalUrl));
+
+        if (existingArtifact && !retryFailedParse) {
           // Same content seen before: nothing to parse, refresh last-seen.
           metrics.unchanged++;
           await db
@@ -177,7 +221,9 @@ export async function runSource(opts: RunSourceOptions): Promise<RunResult> {
           continue;
         }
 
-        const [artifact] = await db
+        const [artifact] = existingArtifact
+          ? [{ id: existingArtifact.id }]
+          : await db
           .insert(rawArtifacts)
           .values({
             sourceId: source.id,
@@ -405,7 +451,10 @@ export async function runSource(opts: RunSourceOptions): Promise<RunResult> {
             metricsJson: { ...metrics, deadLetters, invariantViolationDetails },
             // Carry the previous checkpoint forward when the adapter didn't set a
             // new one, so an intermediate no-checkpoint run doesn't lose the mark.
-            checkpointJson: nextCheckpoint ?? previousCheckpoint,
+            // Hold it when an item failed: advancing would move the discovery
+            // window past a file that was never read. Re-reading the window is
+            // idempotent, so the cost of holding is only repeated fetches.
+            checkpointJson: checkpointToSave(metrics.errors, nextCheckpoint, previousCheckpoint),
           })
           .where(eq(sourceRuns.id, run.id)),
       {

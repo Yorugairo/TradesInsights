@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { decodeHtmlEntities } from "@otn/documents";
 import {
+  FetchError,
   httpFetchArtifact,
   policyForRun,
   type DiscoveredArtifact,
@@ -26,6 +27,22 @@ export const WpProjectSchema = z.object({
 
 const WpProjectListSchema = z.array(z.unknown());
 
+/**
+ * The city's site sometimes answers an automated request with an HTML page and
+ * HTTP 200 (2026-12-28, from a GitHub runner). That is a refusal, not project
+ * data: say so, and leave it for the next run. Never retried past or worked around.
+ */
+export function assertWpJson(body: Buffer): void {
+  if (body.toString("utf8", 0, 200).trimStart().startsWith("<")) {
+    throw new FetchError(
+      "cityoflacey.org returned an HTML page instead of project data — the site refused this " +
+        "request (likely a browser check); nothing was read, the next run will try again",
+      "fatal",
+      200,
+    );
+  }
+}
+
 function pageUrl(page: number): string {
   return page === 1 ? LACEY_PROJECTS_REST_URL : `${LACEY_PROJECTS_REST_URL}&page=${page}`;
 }
@@ -49,6 +66,7 @@ export class LaceyProjectsRestAdapter implements SourceAdapter {
       "https://cityoflacey.org/wp-json/wp/v2/projects?per_page=100&_fields=id",
       ctx.logger,
     );
+    assertWpJson(probe.body);
     const totalPages = Math.max(1, Number(probe.headers["x-wp-totalpages"] ?? "1") || 1);
     ctx.logger.info({ totalPages }, "lacey REST page count");
 
@@ -65,7 +83,9 @@ export class LaceyProjectsRestAdapter implements SourceAdapter {
   }
 
   async fetch(item: DiscoveredArtifact, ctx: RunContext): Promise<RawArtifact> {
-    return httpFetchArtifact(item, ctx);
+    const raw = await httpFetchArtifact(item, ctx);
+    assertWpJson(raw.body);
+    return raw;
   }
 
   async parse(raw: RawArtifact, ctx: RunContext): Promise<ParsedSourceRecord[]> {

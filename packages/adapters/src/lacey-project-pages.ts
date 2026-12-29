@@ -9,7 +9,7 @@ import {
   type RunContext,
   type SourceAdapter,
 } from "@otn/source-sdk";
-import { LACEY_PROJECTS_REST_URL, WpProjectSchema } from "./lacey-projects-rest.js";
+import { LACEY_PROJECTS_REST_URL, WpProjectSchema, assertWpJson } from "./lacey-projects-rest.js";
 
 const LANDING_URL = "https://cityoflacey.org/current-projects/";
 
@@ -73,6 +73,7 @@ export class LaceyProjectPagesAdapter implements SourceAdapter {
 
   async discover(ctx: RunContext): Promise<DiscoveredArtifact[]> {
     const body = await httpGet(LACEY_PROJECTS_REST_URL, ctx);
+    assertWpJson(body);
     const list = z.array(z.unknown()).parse(JSON.parse(body.toString("utf8")));
 
     // Date-level floor with an overlap day — records modified on or after it

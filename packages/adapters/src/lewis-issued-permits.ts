@@ -50,11 +50,22 @@ export interface LewisPermitRow {
   valuation: number | null;
 }
 
+type ColumnName = keyof LewisPermitRow | "permitType";
+
 interface ColumnBands {
   headerY: number;
-  bounds: { name: keyof LewisPermitRow | "valuation"; from: number; to: number }[];
+  bounds: { name: ColumnName; from: number; to: number }[];
+  /** True when the permit type has its own column (reports since 2026-10-18). */
+  hasPermitType: boolean;
 }
 
+/**
+ * Two published layouts. Until the 2026-10-11 report: type and address share one
+ * column, and there is an Applicant column. Since 2026-10-18: "Issued Date" is
+ * one label, "Permit Type" is its own column, and Applicant is gone. The columns
+ * a layout lacks are optional here; the rest are required, so a third layout
+ * still fails loudly instead of being guessed at.
+ */
 function findColumns(items: PdfTextItem[]): ColumnBands | null {
   const header = items.find((i) => i.text === "Application Number");
   if (!header) return null;
@@ -64,15 +75,19 @@ function findColumns(items: PdfTextItem[]): ColumnBands | null {
   const applicant = label("Applicant");
   const contractor = label("Primary Contractor");
   const valuation = label("Valuation");
-  const issued = items.find((i) => Math.abs(i.y - header.y) < 12 && i.text === "Issued");
-  if (!typeAddr || !parcel || !applicant || !contractor || !valuation || !issued) return null;
+  const permitType = label("Permit Type");
+  const issued = label("Issued") ?? label("Issued Date");
+  if (!typeAddr || !parcel || !contractor || !valuation || !issued) return null;
+  // Exactly one of the two known layouts.
+  if (Boolean(applicant) === Boolean(permitType)) return null;
 
-  const centers = [
+  const centers: { name: ColumnName; x: number }[] = [
     { name: "applicationNumber" as const, x: header.x },
     { name: "issuedDate" as const, x: issued.x },
     { name: "applicationType" as const, x: typeAddr.x },
     { name: "parcel" as const, x: parcel.x },
-    { name: "applicant" as const, x: applicant.x },
+    ...(permitType ? [{ name: "permitType" as const, x: permitType.x }] : []),
+    ...(applicant ? [{ name: "applicant" as const, x: applicant.x }] : []),
     { name: "primaryContractor" as const, x: contractor.x },
     { name: "valuation" as const, x: valuation.x },
   ].sort((a, b) => a.x - b.x);
@@ -82,7 +97,7 @@ function findColumns(items: PdfTextItem[]): ColumnBands | null {
     from: i === 0 ? -Infinity : (centers[i - 1]!.x + c.x) / 2,
     to: i === centers.length - 1 ? Infinity : (c.x + centers[i + 1]!.x) / 2,
   }));
-  return { headerY: header.y, bounds };
+  return { headerY: header.y, bounds, hasPermitType: Boolean(permitType) };
 }
 
 /**
@@ -132,8 +147,11 @@ export function parseLewisPermitPage(items: PdfTextItem[]): LewisPermitRow[] {
     // The type/address column wraps: address is the line starting with a
     // street number; everything else is the application type.
     const taLines = cellLines("applicationType");
-    const addressLines = taLines.filter((l) => /^\d+ /.test(l));
-    const typeLines = taLines.filter((l) => !/^\d+ /.test(l));
+    const addressLines = cols.hasPermitType ? taLines : taLines.filter((l) => /^\d+ /.test(l));
+    const typeLines = cols.hasPermitType
+      ? // The narrow column breaks this one word mid-word ("CARPO" / "RT)").
+        [cellLines("permitType").join(" ").replace(/CARPO RT\)/, "CARPORT)")].filter(Boolean)
+      : taLines.filter((l) => !/^\d+ /.test(l));
 
     // Valuation is a single cell printed on the anchor line; anything farther
     // down the block is footer content (e.g. the report's grand total).
@@ -168,7 +186,8 @@ export function parseLewisPermitPage(items: PdfTextItem[]): LewisPermitRow[] {
  */
 export class LewisIssuedPermitsAdapter implements SourceAdapter {
   readonly key = "lewis_issued_permits";
-  readonly parserVersion = "1.0.0";
+  // 1.1.0 — reads the layout the county switched to with the 2026-10-18 report.
+  readonly parserVersion = "1.1.0";
 
   private maxReportDate = "";
 

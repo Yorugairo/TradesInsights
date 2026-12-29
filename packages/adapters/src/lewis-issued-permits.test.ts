@@ -210,3 +210,46 @@ describe("lewis_issued_permits WS5 — column-shift canary", () => {
     expect(v.some((x) => x.check === "lewis_issued_column_shift")).toBe(true);
   });
 });
+
+describe("lewis_issued_permits layout since 2026-10-18 (separate Permit Type, no Applicant)", () => {
+  const NEW_LAYOUT = "lewis_issued_permits/12.13.2026_Issued_Permits_with_Valuation.pdf";
+
+  it("parses all 29 permits across both pages with every printed value", async () => {
+    const pages = await extractPdfTextItems(await readFile(join(FIXTURES_DIR, NEW_LAYOUT)));
+    const rows = pages.flatMap((p) => parseLewisPermitPage(p.items));
+    expect(rows.length).toBe(29);
+    // 13 dollar amounts print; one is the report's grand total.
+    expect(rows.filter((r) => r.valuation !== null).length).toBe(12);
+    // The county stopped publishing applicants: unknown, never guessed.
+    expect(rows.every((r) => r.applicant === null)).toBe(true);
+    expect(rows.every((r) => r.issuedDate && r.applicationType && r.siteAddress)).toBe(true);
+  });
+
+  it("keeps the type column out of the address and rejoins the split word", async () => {
+    const pages = await extractPdfTextItems(await readFile(join(FIXTURES_DIR, NEW_LAYOUT)));
+    const rows = pages.flatMap((p) => parseLewisPermitPage(p.items));
+    expect(rows.find((r) => r.applicationNumber === "B26-00984")).toEqual({
+      applicationNumber: "B26-00984",
+      issuedDate: "2026-12-16",
+      applicationType: "UTILITY STRUCTURE (GARAGE/BARN/SHOP/CARPORT)",
+      siteAddress: "102 ARLENE LN, CENTRALIA",
+      parcel: "021970001022",
+      applicant: null,
+      primaryContractor: null,
+      valuation: 84397.5,
+    });
+    // Last row on page 2: wrapped contractor, and no grand total bleeding in.
+    const last = rows.at(-1)!;
+    expect(last.primaryContractor).toBe("ERIE CONSTRUCTION MID-WEST LLC");
+    expect(last.valuation).toBe(2679.6);
+  });
+
+  it("emits valid records with no invariant violations", async () => {
+    const adapter = new LewisIssuedPermitsAdapter();
+    const ctx = testContext(adapter.key);
+    const raw = rawArtifact(await readFile(join(FIXTURES_DIR, NEW_LAYOUT)), "https://lewiscountywa.gov/x.pdf");
+    const parsed = await adapter.parse(raw, ctx);
+    expect(parsed.every((p) => NormalizedSourceRecordSchema.safeParse(p.record).success)).toBe(true);
+    expect(await adapter.checkInvariants(raw, parsed)).toEqual([]);
+  });
+});

@@ -15,26 +15,27 @@ name: source fleet
 #     default branch is ever changed, this workflow silently stops — which is
 #     the exact failure it was written to fix.
 #
-#  2. Times are UTC; GitHub cron has no timezone. 09:35 UTC = 02:35 Pacific
-#     during PDT, matching the 02:00–03:59 local fetch window `cadenceCron()`
-#     was designed around (counties publish on business days; fetching before
-#     their peak is deliberate). During PST this drifts an hour later — harmless.
+#  2. Times are UTC; GitHub cron has no timezone. 03:35 UTC = 19:35 Pacific the
+#     evening before (20:35 during PDT). It is set early ON PURPOSE: see 3.
 #
-#  3. GH cron is best-effort and routinely 5–15 minutes late, and can be skipped
-#     entirely under load. That is why `flow-check` runs separately and
+#  3. GH cron is best-effort and runs HOURS late here: median 4.4 h in September
+#     2026, 10.7 h on 2026-12-28 (due 09:35, created 20:17 UTC). Starting in the
+#     evening means even that delay finishes before the Pacific workday. GitHub
+#     also disables schedules after 60 days without a commit to a public repo.
+#     That is why `flow-check` runs separately and
 #     independently: it reports whether the fetches ACTUALLY happened, rather
 #     than trusting that scheduling them was enough.
 
 on:
   schedule:
-    # Daily fetch — 02:35 Pacific (PDT).
-    - cron: "35 9 * * *"
-    # Weekly fetch — Mondays, 03:05 Pacific.
-    - cron: "5 10 * * 1"
-    # Monthly fetch — 2nd of the month (monthly reports post after month end).
-    - cron: "20 10 2 * *"
-    # Nightly maintenance chain — 04:45 Pacific, after the fetch window.
-    - cron: "45 11 * * *"
+    # Daily fetch — 19:35 Pacific (PST).
+    - cron: "35 3 * * *"
+    # Weekly fetch — Monday evening Pacific (Tuesday UTC).
+    - cron: "5 4 * * 2"
+    # Monthly fetch — evening of the 2nd, Pacific (reports post after month end).
+    - cron: "20 4 3 * *"
+    # Nightly maintenance chain — 21:45 Pacific, after the fetch window.
+    - cron: "45 5 * * *"
   workflow_dispatch:
     inputs:
       job:
@@ -98,10 +99,10 @@ jobs:
         id: which
         run: |
           case "${{ github.event.schedule }}" in
-            "35 9 * * *")   echo "job=daily"       >> "$GITHUB_OUTPUT" ;;
-            "5 10 * * 1")   echo "job=weekly"      >> "$GITHUB_OUTPUT" ;;
-            "20 10 2 * *")  echo "job=monthly"     >> "$GITHUB_OUTPUT" ;;
-            "45 11 * * *")  echo "job=maintenance" >> "$GITHUB_OUTPUT" ;;
+            "35 3 * * *")   echo "job=daily"       >> "$GITHUB_OUTPUT" ;;
+            "5 4 * * 2")   echo "job=weekly"      >> "$GITHUB_OUTPUT" ;;
+            "20 4 3 * *")  echo "job=monthly"     >> "$GITHUB_OUTPUT" ;;
+            "45 5 * * *")   echo "job=maintenance" >> "$GITHUB_OUTPUT" ;;
             *)              echo "job=${{ inputs.job || 'flow-check' }}" >> "$GITHUB_OUTPUT" ;;
           esac
 

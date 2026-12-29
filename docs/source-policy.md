@@ -86,6 +86,7 @@ One entry per source, appended when the §5 checklist runs. Format:
 - Manual sample audit: 15/15 rows field-by-field vs the rendered PDF — pass. Wrapped rows and applicant vs primary-contractor separation verified (spec golden requirements). Discrepancy recorded: printed grand total $88,135.10 > sum of printed per-row valuations $56,737.10 — blank cells stay null, never inferred.
 - Live runs: 2026-07-15 — first run 16 PDFs / 386 permits / 0 rejected, green; checkpoint rerun 3 fetched all unchanged, green; 90-day backfill (2026-04-16→07-15) 12 PDFs all unchanged, green. DB: 385 permits, issue dates 2026-03-23→2026-07-10.
 - Checkpoint: `reportDateHighWater` with 14-day overlap; first run covers 120 days.
+- Layout change 2026-10-18: the county split "Permit Type" into its own column and stopped publishing Applicant (now null). Parser 1.1.0 reads both layouts; all 26 listed 2026 reports checked 2026-12-28 (17 old-layout reports parse identically to 1.0.0, 9 new-layout reports / 195 permits read).
 - Enabled: 2026-07-15.
 
 ### pierce_environmental_determinations
@@ -253,6 +254,7 @@ One entry per source, appended when the §5 checklist runs. Format:
 - **D1 invariant:** parsed valuation sum reconciles against the report's own printed monthly total per artifact (`centralia_printed_valuation_total`, ±$0.01). Verified across the FULL series 2026-07-18: all 20 reports reconcile to the penny (e.g. Feb 2026 $2,584,093.08 / 55 rows; Dec 2025 $45,949,776.35 / 48 rows). Source-side typo noted: permit 20260073 (Feb 2026) prints DATE "2/11/2023" — stored verbatim, never corrected.
 - Fixtures: february-2026.pdf, may-2026.pdf, july-2025.pdf + index.html + metadata.json (verbatim spot checks incl. Century Communities SFR-New at $379–438k). 18 parser/discovery tests.
 - Shadow 2026-07-18: 4 reports / 220 records / 0 rejected / 0 errors (one invariant catch — the May split-permit row — fixed and D5-replayed); full-series backfill 2024-11-01→2026-07-18: 20 reports / 850 parsed / 0 errors; final replay 1,074 records re-parsed, 0 errors. Health green. Resolution + scoring: Solis 3,283 → 3,631 opportunities; GC league gains Centralia contractors (Century Communities of WA LLC ×69, Chehalis Sheet Metal ×76).
+- Layout change October 2026: the city dropped the OWNER column (owner now null). Parser 1.1.0 takes that from the printed header and reads both layouts; October ($3,964,232.73 / 53 rows) and November ($1,053,608.00 / 38 rows) reconcile to the printed totals. Dwelling units stay null in the new layout: its unit matrix does not reconcile yet.
 - Enabled: yes — 2026-07-18. Discovery uses a monthHighWater checkpoint (1-month overlap for amended reposts); weekly poll of a monthly series.
 
 ### Suburb-city sweep notes (2026-07-17/18, verify-first)

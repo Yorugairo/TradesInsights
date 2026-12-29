@@ -96,11 +96,18 @@ const TEXT_COLS: ColName[] = [
  *      intra-cell word positions scatter. type ∈ (permit, date); owner and
  *      address ∈ (date, parcel); contractor and comments right of parcel.
  *
+ * The city dropped the OWNER column with the October 2026 report. `hasOwner`
+ * comes from the printed header, never from the data, so only ADDRESS is looked
+ * for between date and parcel in that layout.
+ *
  * Returns null when any column cannot be resolved (e.g. a sparse spill page
  * with one row) — the caller falls back to the previous page's geometry.
  * `body` must already exclude the header band and the TOTAL line.
  */
-function findColumns(body: PdfTextItem[]): { name: ColName; x: number }[] | null {
+function findColumns(
+  body: PdfTextItem[],
+  hasOwner: boolean,
+): { name: ColName; x: number }[] | null {
   /** Top-k frequency peaks among rounded xs in (lo, hi), each ≥6 pt apart,
    * returned in ascending x. Word-level pages scatter intra-cell xs thinly
    * while cell starts repeat every row, so peaks are the cell starts. */
@@ -137,12 +144,16 @@ function findColumns(body: PdfTextItem[]): { name: ColName; x: number }[] | null
     substantive.push(it.x);
   }
   const type = peaksIn(substantive, permitX + 3, dateX - 3, 1);
-  const ownerAddress = peaksIn(substantive, dateX + 3, parcelX - 3, 2);
+  const ownerAddress = peaksIn(substantive, dateX + 3, parcelX - 3, hasOwner ? 2 : 1);
   const contractorComments = peaksIn(substantive, parcelX + 3, Infinity, 2);
-  if (!type || !ownerAddress || !contractorComments) return null;
+  if (!ownerAddress || !contractorComments) return null;
+  // The newer layout prints most types in the same run as the permit number, so
+  // a page may have no separate type cell at all; permitFromCell splits those.
+  const typeX = type?.[0] ?? (hasOwner ? null : (permitX + dateX) / 2);
+  if (typeX === null) return null;
 
-  const xs = [permitX, type[0]!, dateX, ownerAddress[0]!, ownerAddress[1]!, parcelX, contractorComments[0]!, contractorComments[1]!];
-  return TEXT_COLS.map((name, i) => ({ name, x: xs[i]! }));
+  const xs = [permitX, typeX, dateX, ...ownerAddress, parcelX, ...contractorComments];
+  return TEXT_COLS.filter((name) => hasOwner || name !== "owner").map((name, i) => ({ name, x: xs[i]! }));
 }
 
 /** Assign an item to a column: money/"$" → value; lone digits or dashes right
@@ -396,6 +407,9 @@ export function parseCentraliaPdf(pages: { pageNumber: number; items: PdfTextIte
   const maxColX = matrixCols && matrixCols.length ? Math.max(...matrixCols.map((c) => c.x)) : Infinity;
   const rowMarks: (RowMark | null)[] = [];
 
+  // Assume the OWNER column unless a printed header names ADDRESS without it.
+  let hasOwner = true;
+
   // Pass 1 — per-page table bodies + the printed total.
   const pageBodies: PdfTextItem[][] = [];
   for (const page of pages) {
@@ -409,13 +423,6 @@ export function parseCentraliaPdf(pages: { pageNumber: number; items: PdfTextIte
       if (!/^TOTAL$/i.test(t)) return false;
       return page.items.some((j) => Math.abs(j.y - i.y) <= 2 && /^FOR$/i.test(j.text.trim()));
     });
-    if (totalItem) {
-      const money = page.items
-        .filter((i) => i.y >= totalItem.y && i.y <= totalItem.y + 8)
-        .map((i) => i.text.trim())
-        .find((t) => MONEY_RE.test(t));
-      if (money) printedTotal = parseMoney(money);
-    }
     // Header bands ABOVE the table bound the body; the last page may repeat
     // "PERMIT NUMBER" in a legend BELOW the total, which must not. Recent
     // reports print the label as one glyph run; the pre-May-2025 format
@@ -446,6 +453,22 @@ export function parseCentraliaPdf(pages: { pageNumber: number; items: PdfTextIte
         }
       }
     }
+    if (headerY !== null) {
+      const bottom = headerY + 2;
+      const inHeader = (re: RegExp) =>
+        page.items.some((i) => i.y <= bottom && re.test(i.text.trim()));
+      if (inHeader(/^ADDRESS$/i)) hasOwner = inHeader(/^OWNER$/i);
+    }
+    if (totalItem) {
+      // The layout without OWNER prints the amount a point ABOVE its label. Older
+      // layouts keep the strict window: their last row can sit that close.
+      const slack = hasOwner ? 0 : 2;
+      const money = page.items
+        .filter((i) => i.y >= totalItem.y - slack && i.y <= totalItem.y + 8)
+        .map((i) => i.text.trim())
+        .find((t) => MONEY_RE.test(t));
+      if (money) printedTotal = parseMoney(money);
+    }
     pageBodies.push(
       page.items.filter(
         (i) =>
@@ -459,7 +482,7 @@ export function parseCentraliaPdf(pages: { pageNumber: number; items: PdfTextIte
   // page's geometry.
   let lastCols: { name: ColName; x: number }[] | null = null;
   for (const body of pageBodies) {
-    const cols: { name: ColName; x: number }[] | null = findColumns(body) ?? lastCols;
+    const cols: { name: ColName; x: number }[] | null = findColumns(body, hasOwner) ?? lastCols;
     if (!cols) continue;
     lastCols = cols;
     const anchors = body.filter((i) => isAnchor(i, cols)).sort((a, b) => a.y - b.y);
@@ -618,7 +641,8 @@ const DEFAULT_WINDOW_MONTHS = 4;
 
 export class CentraliaPermitReportsAdapter implements SourceAdapter {
   readonly key = "centralia_permit_reports";
-  readonly parserVersion = "1.0.0";
+  // 1.1.0 — reads the layout without an OWNER column (October 2026 onward).
+  readonly parserVersion = "1.1.0";
 
   async discover(ctx: RunContext): Promise<DiscoveredArtifact[]> {
     const body = (await httpGet(CENTRALIA_INDEX_URL, ctx)).toString("utf8");

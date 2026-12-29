@@ -12,6 +12,11 @@
       "file": "06.28.2026_Issued_Permits_with_Valuation.pdf",
       "url": "https://lewiscountywa.gov/documents/19644/06.28.2026_Issued_Permits_with_Valuation.pdf",
       "notes": "Spec-named golden fixture. Rotated (landscape) table; document URLs 302-redirect to /media/documents/."
+    },
+    {
+      "file": "12.13.2026_Issued_Permits_with_Valuation.pdf",
+      "url": "https://lewiscountywa.gov/documents/20893/12.13.2026_Issued_Permits_with_Valuation.pdf",
+      "notes": "Captured 2026-12-28. Layout used since the 10.18.2026 report: separate Permit Type column, 'Issued Date' as one label, no Applicant column, dollar signs in Valuation, header repeated on page 2. 29 permits, 12 printed valuations; the printed grand total ($918,015.42) exceeds the printed rows, as in older reports."
     }
   ],
   "manualAudit": {

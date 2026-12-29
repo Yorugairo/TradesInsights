@@ -79,8 +79,13 @@ async function main() {
           { sourceKey: source.key, status: result.status, metrics: result.metrics, health: health.state },
           "source run finished",
         );
-        if (result.status === "failed") {
-          failures.push({ sourceKey: source.key, error: `run status ${result.status}` });
+        // An item that could not be read is lost data, so it fails the job too:
+        // on 2026-12-28 nine unread Lewis reports left the weekly job green.
+        if (result.status === "failed" || result.metrics.errors > 0) {
+          failures.push({
+            sourceKey: source.key,
+            error: `run status ${result.status}, ${result.metrics.errors} item(s) not read`,
+          });
         } else {
           succeeded++;
         }

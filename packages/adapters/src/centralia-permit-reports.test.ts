@@ -413,3 +413,42 @@ describe("centralia_permit_reports WS5 — dwelling units (matrix, reconciled)",
     expect(noMatrix[0]!.units).toBeNull();
   });
 });
+
+describe("centralia_permit_reports layout since October 2026 (no OWNER column)", () => {
+  it.each([
+    ["october-2026.pdf", 53, 3_964_232.73],
+    ["november-2026.pdf", 38, 1_053_608],
+  ])("%s: parses every permit and reconciles to the printed total", async (file, count, total) => {
+    const adapter = new CentraliaPermitReportsAdapter();
+    const ctx = testContext(adapter.key);
+    const pdf = await readFile(join(FIXTURES_DIR, "centralia_permit_reports", file));
+    const { rows, printedTotal } = parseCentraliaPdf(await extractPdfTextItems(pdf));
+    expect(rows.length).toBe(count);
+    expect(printedTotal).toBe(total);
+    expect(rows.every((r) => r.owner === null && r.address && r.issueDate)).toBe(true);
+
+    const raw = rawArtifact(pdf, "https://www.cityofcentralia.com/DocumentCenter/View/1/x");
+    const parsed = await adapter.parse(raw, ctx);
+    expect(parsed.every((p) => NormalizedSourceRecordSchema.safeParse(p.record).success)).toBe(true);
+    expect(await adapter.checkInvariants!(raw, parsed, ctx)).toEqual([]);
+  });
+
+  it("keeps address and contractor in their own columns", async () => {
+    const pdf = await readFile(join(FIXTURES_DIR, "centralia_permit_reports/november-2026.pdf"));
+    const { rows } = parseCentraliaPdf(await extractPdfTextItems(pdf));
+    expect(rows.find((r) => r.permitNumber === "20260645")).toEqual({
+      permitNumber: "20260645",
+      permitType: "Comm - Remodel",
+      issueDate: "2026-11-12",
+      owner: null,
+      address: "218 N Pearl Street",
+      parcels: ["000056000000"],
+      contractor: "Legacy Drywall & General Contracting",
+      comments: "Remodel kitchen",
+      valuation: 25000,
+      units: null,
+    });
+    // An accounting dash is unknown, never zero.
+    expect(rows.find((r) => r.permitNumber === "20260610")!.valuation).toBeNull();
+  });
+});
